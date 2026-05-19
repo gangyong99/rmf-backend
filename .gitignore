@@ -1,0 +1,16 @@
+.gradle/
+build/
+out/
+*.iml
+.idea/
+.vscode/
+.classpath
+.project
+.settings/
+bin/
+
+*.log
+.env
+.env.local
+
+src/main/resources/application-local.yml

@@ -1,0 +1,54 @@
+spring:
+  flyway:
+    enabled: true
+    locations: classpath:db/migration
+  jpa:
+    hibernate:
+      ddl-auto: validate
+    show-sql: false
+    properties:
+      hibernate:
+        dialect: org.hibernate.dialect.MySQLDialect
+        jdbc:
+          time_zone: UTC
+
+rmf:
+  api:
+    base-url: http://localhost:0
+    token: ""
+  poll:
+    mirror-interval-ms: 60000
+    active-interval-ms: 60000
+    shedlock-enabled: false
+  phase-role:
+    rules:
+      - when: { category-prefix: "Go to ", target-matches: PICK_NODE }
+        role: GO_TO_PICK
+      - when: { category-prefix: "Go to ", target-matches: DROP_NODE }
+        role: GO_TO_DROP
+      - when: { category-prefix: "Go to " }
+        role: MOVE
+      - when: { category: "go_to_place", target-matches: PICK_NODE }
+        role: GO_TO_PICK
+      - when: { category: "go_to_place", target-matches: DROP_NODE }
+        role: GO_TO_DROP
+      - when: { category: "go_to_place" }
+        role: MOVE
+      - when: { category: "perform_action", action-category-in: ["pickup","pick"] }
+        role: PICK_ACTION
+      - when: { category: "perform_action", action-category-in: ["dropoff","drop"] }
+        role: DROP_ACTION
+      - when: { category-contains: "pickup", target-matches: PICK_NODE }
+        role: PICK_ACTION
+      - when: { category-contains: "dropoff", target-matches: DROP_NODE }
+        role: DROP_ACTION
+      - role: OTHER
+
+order:
+  creation:
+    assert-node-state: false
+
+logging:
+  level:
+    root: WARN
+    com.rmfbackend: INFO

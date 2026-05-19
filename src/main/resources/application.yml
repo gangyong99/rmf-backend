@@ -1,0 +1,123 @@
+spring:
+  application:
+    name: rmf-backend
+  datasource:
+    url: jdbc:mysql://localhost:33306/rmf_backend?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC
+    username: root
+    password: root
+    driver-class-name: com.mysql.cj.jdbc.Driver
+    hikari:
+      maximum-pool-size: 10
+      minimum-idle: 2
+  jpa:
+    hibernate:
+      ddl-auto: validate
+    show-sql: false
+    properties:
+      hibernate:
+        format_sql: true
+        dialect: org.hibernate.dialect.MySQLDialect
+        jdbc:
+          time_zone: UTC
+  flyway:
+    enabled: true
+    baseline-on-migrate: false
+    locations: classpath:db/migration
+
+server:
+  port: 8080
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health, info
+  endpoint:
+    health:
+      show-details: when_authorized
+
+rmf:
+  api:
+    base-url: http://localhost:8000
+    token: ""
+    connect-timeout-ms: 2000
+    response-timeout-ms: 5000
+    total-timeout-ms: 10000
+    max-in-memory-bytes: 16777216
+  poll:
+    mirror-interval-ms: 7000
+    active-interval-ms: 1500
+    mirror-page-size: 500
+    shedlock-enabled: false
+  phase-role:
+    rules:
+      # 실제 RMF 사람-친화 라벨: "Go to [place:goal_A]" — prefix 매칭
+      - when:
+          category-prefix: "Go to "
+          target-matches: PICK_NODE
+        role: GO_TO_PICK
+      - when:
+          category-prefix: "Go to "
+          target-matches: DROP_NODE
+        role: GO_TO_DROP
+      - when:
+          category-prefix: "Go to "
+        role: MOVE
+
+      # raw compose category — fleet adapter 가 사람용 라벨로 변환 안 한 경우
+      - when:
+          category: "go_to_place"
+          target-matches: PICK_NODE
+        role: GO_TO_PICK
+      - when:
+          category: "go_to_place"
+          target-matches: DROP_NODE
+        role: GO_TO_DROP
+      - when:
+          category: "go_to_place"
+        role: MOVE
+
+      # perform_action — fleet adapter 가 지원하는 경우
+      - when:
+          category: "perform_action"
+          action-category-in: ["pickup", "pick"]
+        role: PICK_ACTION
+      - when:
+          category: "perform_action"
+          action-category-in: ["dropoff", "drop"]
+        role: DROP_ACTION
+
+      # 사람-친화 perform action (e.g. "Pickup cart C-001 at [place:goal_A]")
+      - when:
+          category-contains: "pickup"
+          target-matches: PICK_NODE
+        role: PICK_ACTION
+      - when:
+          category-contains: "dropoff"
+          target-matches: DROP_NODE
+        role: DROP_ACTION
+
+      - when:
+          category-contains: "charge"
+        role: CHARGE
+      - when:
+          category-contains: "wait"
+        role: WAIT
+
+      - role: OTHER
+
+order:
+  creation:
+    assert-node-state: false
+
+springdoc:
+  swagger-ui:
+    path: /swagger-ui.html
+  api-docs:
+    path: /v3/api-docs
+
+logging:
+  level:
+    root: INFO
+    com.rmfbackend: DEBUG
+    org.hibernate.SQL: WARN
